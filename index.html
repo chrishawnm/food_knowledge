@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Food introduction research MVP for reviewing patient data and evidence-linked food decisions.">
+  <meta name="description" content="Food introduction research MVP for reviewing patient data, evidence-linked food decisions, and weekly schedules.">
   <title>Food Introduction MVP</title>
   <style>
     :root {
@@ -377,11 +377,78 @@
     .empty-state { padding: 34px; text-align: center; color: var(--muted); }
     .hidden { display: none !important; }
 
+    .scheduler-card { overflow: hidden; }
+    .scheduler-header { padding: 22px 24px; border-bottom: 1px solid var(--line); }
+    .scheduler-header .section-heading { margin: 0; }
+    .scheduler-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .scheduler-body { padding: 22px 24px 26px; }
+    .scheduler-guidance {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .guidance-card { padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); }
+    .guidance-card strong { display: block; margin-bottom: 4px; }
+    .guidance-card p { margin: 0 0 8px; color: var(--muted); font-size: .88rem; }
+    .guidance-card a { font-size: .86rem; font-weight: 800; }
+    .schedule-controls {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin: 18px 0;
+      padding: 15px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: white;
+    }
+    .schedule-controls .field { min-width: 220px; }
+    .scheduler-note { max-width: 760px; margin: 0; color: var(--muted); font-size: .88rem; }
+    .schedule-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+    .schedule-stat { padding: 13px 14px; border: 1px solid var(--line); border-radius: 11px; background: white; }
+    .schedule-stat strong { display: block; font-size: 1.35rem; line-height: 1.1; }
+    .schedule-stat span { color: var(--muted); font-size: .86rem; }
+    .scheduler-alert { margin-bottom: 18px; padding: 14px 16px; border: 1px solid #efd9a7; border-radius: 12px; color: #68450e; background: #fff8e8; }
+    .scheduler-alert[data-level="danger"] { border-color: #efc6cb; color: var(--danger); background: var(--danger-soft); }
+    .scheduler-alert strong { display: block; margin-bottom: 3px; }
+    .schedule-week { margin-top: 22px; }
+    .week-heading { display: flex; justify-content: space-between; gap: 14px; align-items: end; margin-bottom: 11px; }
+    .week-heading h3 { margin: 0 0 3px; font-size: 1.12rem; }
+    .week-heading p { margin: 0; color: var(--muted); font-size: .88rem; }
+    .schedule-grid { display: grid; grid-template-columns: repeat(7, minmax(174px, 1fr)); gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+    .day-card { min-height: 210px; border: 1px solid var(--line); border-radius: 12px; background: white; overflow: hidden; }
+    .day-header { padding: 10px 12px; color: white; background: var(--navy); }
+    .day-header strong { display: block; }
+    .day-header span { color: #d9eef1; font-size: .82rem; }
+    .day-items { display: grid; gap: 8px; padding: 10px; }
+    .schedule-item { padding: 10px; border: 1px solid #d8e5e7; border-radius: 10px; background: #f7fbfa; }
+    .schedule-item[data-complete="true"] { opacity: .66; background: #edf3f1; }
+    .schedule-item[data-complete="true"] .schedule-food-name { text-decoration: line-through; }
+    .schedule-check { display: flex; align-items: flex-start; gap: 8px; font-weight: 850; }
+    .schedule-check input { flex: 0 0 auto; margin-top: 3px; }
+    .schedule-food-name { display: block; overflow-wrap: anywhere; }
+    .purpose-pill { display: inline-flex; margin: 7px 0 5px 25px; padding: 3px 7px; border-radius: 999px; font-size: .74rem; font-weight: 850; }
+    .purpose-pill[data-purpose="introduction"] { color: var(--brand-dark); background: var(--brand-soft); }
+    .purpose-pill[data-purpose="allergen_maintenance"] { color: var(--purple); background: var(--purple-soft); }
+    .purpose-pill[data-purpose="variety"] { color: var(--blue); background: var(--blue-soft); }
+    .schedule-item p { margin: 0 0 0 25px; color: var(--muted); font-size: .8rem; }
+    .day-empty { padding: 14px 12px; color: var(--muted); font-size: .86rem; }
+    .next-week-card { margin-top: 18px; border: 1px solid var(--line); border-radius: 12px; background: #f7fafb; }
+    .next-week-card summary { padding: 14px 16px; cursor: pointer; font-weight: 850; }
+    .next-week-card .schedule-week { margin: 0; padding: 0 14px 16px; }
+    .schedule-exclusions { margin-top: 24px; padding-top: 22px; border-top: 1px solid var(--line); }
+    .schedule-exclusions .section-heading { margin-bottom: 12px; }
+    .scheduler-disclaimer { margin: 20px 0 0; padding: 13px 15px; border-left: 4px solid var(--warning); color: #68450e; background: #fff8e8; font-size: .86rem; }
+
     .footer-row { display: flex; justify-content: space-between; gap: 14px; margin-top: 18px; color: var(--muted); font-size: .82rem; }
 
     @media (max-width: 980px) {
       .form-grid, .constraint-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .scheduler-guidance { grid-template-columns: 1fr; }
+      .schedule-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .rule-detail-grid { grid-template-columns: 1fr; }
       .title-row { flex-direction: column; }
     }
@@ -395,8 +462,36 @@
       .patient-picker select, .mode-switch { width: 100%; }
       .mode-button { flex: 1; padding-inline: 10px; }
       .form-grid, .constraint-grid, .summary-grid { grid-template-columns: 1fr; }
-      .tab-content, .decision-body, .decision-header { padding: 18px 14px; }
+      .tab-content, .decision-body, .decision-header, .scheduler-body, .scheduler-header { padding: 18px 14px; }
+      .schedule-stats { grid-template-columns: 1fr; }
+      .scheduler-actions { width: 100%; }
+      .scheduler-actions button { flex: 1; }
       .section-heading, .footer-row { flex-direction: column; }
+    }
+
+    @media print {
+      @page { margin: .45in; }
+      body.printing-schedule { color: #111; background: white; }
+      body.printing-schedule .topbar,
+      body.printing-schedule .notice,
+      body.printing-schedule .rules-card,
+      body.printing-schedule #patientView,
+      body.printing-schedule #decisionView,
+      body.printing-schedule .footer-row,
+      body.printing-schedule .scheduler-actions,
+      body.printing-schedule .schedule-controls,
+      body.printing-schedule .schedule-exclusions { display: none !important; }
+      body.printing-schedule #scheduleView { display: block !important; }
+      body.printing-schedule .app-shell { width: 100%; }
+      body.printing-schedule .scheduler-card { border: 0; box-shadow: none; }
+      body.printing-schedule .scheduler-header,
+      body.printing-schedule .scheduler-body { padding: 0 0 14px; }
+      body.printing-schedule .scheduler-guidance { grid-template-columns: repeat(3, 1fr); }
+      body.printing-schedule .schedule-grid { grid-template-columns: repeat(2, 1fr); overflow: visible; }
+      body.printing-schedule .day-card { min-height: 0; break-inside: avoid; }
+      body.printing-schedule .next-week-card { break-before: page; }
+      body.printing-schedule .next-week-card summary { display: none; }
+      body.printing-schedule .next-week-card .schedule-week { display: block; padding: 0; }
     }
   </style>
 </head>
@@ -406,7 +501,7 @@
       <div class="title-row">
         <div>
           <h1>Food Introduction MVP</h1>
-          <p class="subtitle">Capture a patient profile and food history, then review one evidence-linked decision for each of the 20 MVP foods.</p>
+          <p class="subtitle">Capture a patient profile and food history, review evidence-linked decisions, and build a weekly introduction schedule from the 104-food catalog.</p>
         </div>
         <div class="prototype-badge">● Research prototype</div>
       </div>
@@ -419,6 +514,7 @@
         <div class="mode-switch" role="tablist" aria-label="Application section">
           <button class="mode-button" type="button" data-view="patient" aria-selected="true">Patient Data</button>
           <button class="mode-button" type="button" data-view="decision" aria-selected="false">Food Decision</button>
+          <button class="mode-button" type="button" data-view="schedule" aria-selected="false">Weekly Schedule</button>
         </div>
       </div>
     </div>
@@ -427,7 +523,7 @@
   <main class="app-shell">
     <div class="notice" role="note">
       <div aria-hidden="true">⚠</div>
-      <div><strong>Fictional demo data only</strong>This prototype is not a diagnosis or care plan. All evidence-mapped rules remain marked as not clinically reviewed.</div>
+      <div><strong>Fictional demo data only</strong>This prototype is not a diagnosis or care plan. All evidence-mapped rules remain marked as not clinically reviewed. Catalog coverage: 20 foods have linked USDA nutrition records; 84 additional foods currently have identity and FDA-classification data only.</div>
     </div>
 
     <details class="card rules-card" open>
@@ -451,7 +547,7 @@
       <div class="panel-tabs" role="tablist" aria-label="Patient data sections">
         <button class="tab-button" type="button" data-tab="profile" aria-selected="true">1. Profile &amp; diets</button>
         <button class="tab-button" type="button" data-tab="allergies" aria-selected="false">2. Known allergies</button>
-        <button class="tab-button" type="button" data-tab="history" aria-selected="false">3. Food history (20)</button>
+        <button class="tab-button" type="button" data-tab="history" aria-selected="false">3. Food history (104)</button>
       </div>
       <div id="patientTabContent" class="tab-content"></div>
     </section>
@@ -465,7 +561,7 @@
               <h2>Food decisions for <span id="decisionPatientId"></span></h2>
               <p>One terminal result per food, evaluated in rule-priority order.</p>
             </div>
-            <span class="save-indicator">20 foods evaluated</span>
+            <span class="save-indicator">104 foods evaluated</span>
           </div>
         </div>
         <div class="decision-body">
@@ -504,6 +600,24 @@
       </div>
     </section>
 
+    <section id="scheduleView" class="hidden" aria-label="Weekly food schedule">
+      <div class="card scheduler-card">
+        <div class="scheduler-header">
+          <div class="section-heading">
+            <div>
+              <h2>Weekly schedule for <span id="schedulePatientId"></span></h2>
+              <p>Built from the patient profile, food history, active exclusions, and current rule results.</p>
+            </div>
+            <div class="scheduler-actions">
+              <button id="printSchedule" class="secondary-button" type="button">Print / Save PDF</button>
+              <button id="downloadSchedule" class="primary-button" type="button">Download HTML</button>
+            </div>
+          </div>
+        </div>
+        <div id="scheduleContent" class="scheduler-body"></div>
+      </div>
+    </section>
+
     <div class="footer-row">
       <span id="browserSaveStatus">Changes save only in this browser.</span>
       <button id="resetDemo" class="danger-button" type="button">Reset fictional demo data</button>
@@ -516,26 +630,110 @@
     const STORAGE_KEY = "food-allergy-mvp-state-v2";
 
     const FOODS = [
-      { id: "FOOD_ALMOND", name: "Almond butter", allergenGroup: "tree_nut", diets: ["vegan", "vegetarian", "gluten_free"] },
-      { id: "FOOD_APPLE", name: "Apple", allergenGroup: "none", diets: ["vegan", "vegetarian", "gluten_free"] },
-      { id: "FOOD_AVOCADO", name: "Avocado", allergenGroup: "none", diets: ["vegan", "vegetarian", "gluten_free"] },
-      { id: "FOOD_BANANA", name: "Banana", allergenGroup: "none", diets: ["vegan", "vegetarian", "gluten_free"] },
-      { id: "FOOD_BEEF", name: "Beef", allergenGroup: "none", diets: ["gluten_free"] },
-      { id: "FOOD_BROCCOLI", name: "Broccoli", allergenGroup: "none", diets: ["vegan", "vegetarian", "gluten_free"] },
-      { id: "FOOD_CASHEW", name: "Cashew butter", allergenGroup: "tree_nut", diets: ["vegan", "vegetarian", "gluten_free"] },
-      { id: "FOOD_CHICKEN", name: "Chicken", allergenGroup: "none", diets: ["gluten_free"] },
-      { id: "FOOD_EGG", name: "Hen egg", allergenGroup: "egg", diets: ["vegetarian", "gluten_free"] },
-      { id: "FOOD_LENTIL", name: "Lentil", allergenGroup: "none", diets: ["vegan", "vegetarian", "gluten_free"] },
-      { id: "FOOD_OAT", name: "Oat", allergenGroup: "none", diets: ["vegan", "vegetarian", "requires_certified_gluten_free"] },
-      { id: "FOOD_PEANUT", name: "Peanut", allergenGroup: "peanut", diets: ["vegan", "vegetarian", "gluten_free"] },
-      { id: "FOOD_COW_MILK", name: "Plain whole-milk yogurt", allergenGroup: "milk", diets: ["vegetarian", "gluten_free"] },
-      { id: "FOOD_RICE", name: "Rice", allergenGroup: "none", diets: ["vegan", "vegetarian", "gluten_free"] },
-      { id: "FOOD_SALMON", name: "Salmon", allergenGroup: "fish", diets: ["gluten_free"] },
-      { id: "FOOD_SHRIMP", name: "Shrimp", allergenGroup: "crustacean_shellfish", diets: ["gluten_free"] },
-      { id: "FOOD_SWEET_POTATO", name: "Sweet potato", allergenGroup: "none", diets: ["vegan", "vegetarian", "gluten_free"] },
-      { id: "FOOD_SESAME", name: "Tahini", allergenGroup: "sesame", diets: ["vegan", "vegetarian", "gluten_free"] },
-      { id: "FOOD_SOYBEAN", name: "Tofu", allergenGroup: "soybean", diets: ["vegan", "vegetarian", "gluten_free"] },
-      { id: "FOOD_WHEAT", name: "Wheat", allergenGroup: "wheat", diets: ["vegan", "vegetarian"] }
+      { id: "FOOD_ACORN_SQUASH", name: "Acorn squash", type: "vegetable", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_ALMOND", name: "Almond butter", type: "tree_nut", allergenGroup: "tree_nut", isFdaMajor: true, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Smooth almond butter thinned with warm water or a familiar puree", sourceStatus: "partially_sourced" },
+      { id: "FOOD_ANCHOVY", name: "Anchovy", type: "fish", allergenGroup: "fish", isFdaMajor: true, diets: ["gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_APPLE", name: "Apple", type: "fruit", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Peeled apple cooked until very soft and mashed", sourceStatus: "partially_sourced" },
+      { id: "FOOD_APRICOT", name: "Apricot", type: "fruit", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_ASPARAGUS", name: "Asparagus", type: "vegetable", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_AVOCADO", name: "Avocado", type: "fruit", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Ripe avocado mashed smooth", sourceStatus: "partially_sourced" },
+      { id: "FOOD_AVOCADO_OIL", name: "Avocado oil", type: "fat", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_BANANA", name: "Banana", type: "fruit", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Ripe banana mashed smooth", sourceStatus: "partially_sourced" },
+      { id: "FOOD_BARLEY", name: "Barley", type: "grain", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_BEET", name: "Beet", type: "vegetable", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_BLACKBERRY", name: "Blackberry", type: "fruit", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_BLUEBERRY", name: "Blueberry", type: "fruit", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_BOK_CHOY", name: "Bok choy", type: "vegetable", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_BRAZIL_NUT", name: "Brazil nut", type: "tree_nut", allergenGroup: "tree_nut", isFdaMajor: true, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_BROCCOLI", name: "Broccoli", type: "vegetable", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Broccoli cooked until very soft and mashed", sourceStatus: "partially_sourced" },
+      { id: "FOOD_BROWN_RICE", name: "Brown rice", type: "grain", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_BUTTER", name: "Butter", type: "fat", allergenGroup: "milk", isFdaMajor: true, diets: ["vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_BUTTERNUT_SQUASH", name: "Butternut squash", type: "vegetable", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_CANTALOUPE", name: "Cantaloupe", type: "fruit", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_CARROT", name: "Carrot", type: "vegetable", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_CASHEW", name: "Cashew butter", type: "tree_nut", allergenGroup: "tree_nut", isFdaMajor: true, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Smooth cashew butter thinned with warm water or a familiar puree", sourceStatus: "partially_sourced" },
+      { id: "FOOD_CAULIFLOWER", name: "Cauliflower", type: "vegetable", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_CELERY", name: "Celery", type: "vegetable", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_CHEESE", name: "Cheese", type: "dairy", allergenGroup: "milk", isFdaMajor: true, diets: ["vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_CHERRY", name: "Cherry", type: "fruit", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_CHIA_SEED", name: "Chia seed", type: "seed", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_CHICKEN", name: "Chicken", type: "meat", allergenGroup: "none", isFdaMajor: false, diets: ["gluten_free"], serving: "Fully cooked chicken finely minced or pureed and moistened", sourceStatus: "partially_sourced" },
+      { id: "FOOD_CLAM", name: "Clam", type: "shellfish", allergenGroup: "other", isFdaMajor: false, diets: ["gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_COCONUT", name: "Coconut", type: "fruit", allergenGroup: "other", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_COCONUT_MILK", name: "Coconut milk", type: "other", allergenGroup: "other", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_CRAB", name: "Crab", type: "shellfish", allergenGroup: "crustacean_shellfish", isFdaMajor: true, diets: ["gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_DAIKON_RADISH", name: "Daikon radish", type: "vegetable", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_FARRO", name: "Farro", type: "grain", allergenGroup: "wheat", isFdaMajor: true, diets: ["vegan", "vegetarian"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_GARLIC", name: "Garlic", type: "vegetable", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_GOAT_MILK", name: "Goat milk", type: "dairy", allergenGroup: "milk", isFdaMajor: true, diets: ["vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_GRAPE", name: "Grape", type: "fruit", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_GRAPEFRUIT", name: "Grapefruit", type: "fruit", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_GREEN_BEAN", name: "Green bean", type: "vegetable", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_GREEN_CABBAGE", name: "Green cabbage", type: "vegetable", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_BEEF", name: "Ground beef", type: "meat", allergenGroup: "none", isFdaMajor: false, diets: ["gluten_free"], serving: "Fully cooked beef finely minced or pureed and moistened", sourceStatus: "partially_sourced" },
+      { id: "FOOD_GROUND_BISON", name: "Ground bison", type: "meat", allergenGroup: "none", isFdaMajor: false, diets: ["gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_GROUND_CHICKEN", name: "Ground chicken", type: "meat", allergenGroup: "none", isFdaMajor: false, diets: ["gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_GROUND_LAMB", name: "Ground lamb", type: "meat", allergenGroup: "none", isFdaMajor: false, diets: ["gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_GROUND_PORK", name: "Ground pork", type: "meat", allergenGroup: "none", isFdaMajor: false, diets: ["gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_GROUND_TURKEY", name: "Ground turkey", type: "meat", allergenGroup: "none", isFdaMajor: false, diets: ["gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_HAZELNUT", name: "Hazelnut", type: "tree_nut", allergenGroup: "tree_nut", isFdaMajor: true, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_HEMP_SEED", name: "Hemp seed", type: "seed", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_EGG", name: "Hen egg", type: "egg", allergenGroup: "egg", isFdaMajor: true, diets: ["vegetarian", "gluten_free"], serving: "Fully cooked egg finely mashed and moistened", sourceStatus: "partially_sourced" },
+      { id: "FOOD_HONEYDEW_MELON", name: "Honeydew melon", type: "fruit", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_JICAMA", name: "Jicama", type: "vegetable", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_LEMON", name: "Lemon", type: "fruit", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_LENTIL", name: "Lentil", type: "legume", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Lentils cooked very soft, then mashed or sieved", sourceStatus: "partially_sourced" },
+      { id: "FOOD_LETTUCE", name: "Lettuce", type: "vegetable", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_LIME", name: "Lime", type: "fruit", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_LOBSTER", name: "Lobster", type: "shellfish", allergenGroup: "crustacean_shellfish", isFdaMajor: true, diets: ["gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_MACADAMIA_NUT", name: "Macadamia nut", type: "tree_nut", allergenGroup: "tree_nut", isFdaMajor: true, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_MANGO", name: "Mango", type: "fruit", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_MILLET", name: "Millet", type: "grain", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_MUSTARD", name: "Mustard", type: "seed", allergenGroup: "other", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_NECTARINE", name: "Nectarine", type: "fruit", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_OAT", name: "Oat", type: "grain", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "requires_certified_gluten_free"], serving: "Smooth cooked oatmeal cooled to a safe temperature", sourceStatus: "partially_sourced" },
+      { id: "FOOD_OKRA", name: "Okra", type: "vegetable", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_OLIVE_OIL", name: "Olive oil", type: "fat", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_ONION", name: "Onion", type: "vegetable", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_ORANGE", name: "Orange", type: "fruit", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_OYSTER", name: "Oyster", type: "shellfish", allergenGroup: "other", isFdaMajor: false, diets: ["gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_PEA", name: "Pea", type: "legume", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_PEACH", name: "Peach", type: "fruit", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_PEANUT", name: "Peanut", type: "legume", allergenGroup: "peanut", isFdaMajor: true, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Smooth peanut butter thinned with warm water or a familiar puree", sourceStatus: "partially_sourced" },
+      { id: "FOOD_PEAR", name: "Pear", type: "fruit", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_PECAN", name: "Pecan", type: "tree_nut", allergenGroup: "tree_nut", isFdaMajor: true, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_PINE_NUT", name: "Pine nut", type: "tree_nut", allergenGroup: "tree_nut", isFdaMajor: true, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_PISTACHIO", name: "Pistachio", type: "tree_nut", allergenGroup: "tree_nut", isFdaMajor: true, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_COW_MILK", name: "Plain whole-milk yogurt", type: "dairy", allergenGroup: "milk", isFdaMajor: true, diets: ["vegetarian", "gluten_free"], serving: "Plain whole-milk yogurt offered by spoon", sourceStatus: "partially_sourced" },
+      { id: "FOOD_PLUM_PRUNE", name: "Plum / prune", type: "fruit", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_PUMPKIN_SEED", name: "Pumpkin seed", type: "seed", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_PURPLE_CABBAGE", name: "Purple cabbage", type: "vegetable", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_QUINOA", name: "Quinoa", type: "grain", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_RASPBERRY", name: "Raspberry", type: "fruit", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_RED_BELL_PEPPER", name: "Red bell pepper", type: "vegetable", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_RED_POTATO", name: "Red potato", type: "vegetable", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_ROMANESCO", name: "Romanesco", type: "vegetable", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_RUSSET_POTATO", name: "Russet potato", type: "vegetable", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_RYE", name: "Rye", type: "grain", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_SALMON", name: "Salmon", type: "fish", allergenGroup: "fish", isFdaMajor: true, diets: ["gluten_free"], serving: "Fully cooked salmon with skin and bones removed, finely flaked and moistened", sourceStatus: "partially_sourced" },
+      { id: "FOOD_SESAME_OIL", name: "Sesame oil", type: "fat", allergenGroup: "sesame", isFdaMajor: true, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_SHRIMP", name: "Shrimp", type: "shellfish", allergenGroup: "crustacean_shellfish", isFdaMajor: true, diets: ["gluten_free"], serving: "Fully cooked shrimp with shell and tail removed, very finely minced and moistened", sourceStatus: "partially_sourced" },
+      { id: "FOOD_SOY_YOGURT", name: "Soy yogurt", type: "legume", allergenGroup: "soybean", isFdaMajor: true, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_SPINACH", name: "Spinach", type: "vegetable", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_STRAWBERRY", name: "Strawberry", type: "fruit", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_SUMMER_SQUASH", name: "Summer squash", type: "vegetable", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_SUNFLOWER_SEED", name: "Sunflower seed", type: "seed", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_SWEET_POTATO", name: "Sweet potato", type: "vegetable", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Sweet potato cooked until very soft and mashed", sourceStatus: "partially_sourced" },
+      { id: "FOOD_SESAME", name: "Tahini", type: "seed", allergenGroup: "sesame", isFdaMajor: true, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Tahini thinned with warm water or a familiar puree", sourceStatus: "partially_sourced" },
+      { id: "FOOD_TANGERINE", name: "Tangerine", type: "fruit", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_SOYBEAN", name: "Tofu", type: "legume", allergenGroup: "soybean", isFdaMajor: true, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Soft tofu mashed smooth", sourceStatus: "partially_sourced" },
+      { id: "FOOD_TUNA", name: "Tuna", type: "fish", allergenGroup: "fish", isFdaMajor: true, diets: ["gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_WALNUT", name: "Walnut", type: "tree_nut", allergenGroup: "tree_nut", isFdaMajor: true, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_WATERMELON", name: "Watermelon", type: "fruit", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_WHEAT", name: "Wheat", type: "grain", allergenGroup: "wheat", isFdaMajor: true, diets: ["vegan", "vegetarian"], serving: "Smooth cooked wheat cereal cooled to a safe temperature", sourceStatus: "partially_sourced" },
+      { id: "FOOD_RICE", name: "White rice", type: "grain", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Soft-cooked rice mashed and thinned to the appropriate texture", sourceStatus: "partially_sourced" },
+      { id: "FOOD_WILD_RICE", name: "Wild rice", type: "grain", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
+      { id: "FOOD_ZUCCHINI", name: "Zucchini", type: "vegetable", allergenGroup: "none", isFdaMajor: false, diets: ["vegan", "vegetarian", "gluten_free"], serving: "Preparation guidance is pending source review; use an age- and skill-appropriate form", sourceStatus: "identity_only" },
     ];
 
     const RULES = {
@@ -708,6 +906,27 @@
       ["avoided_preference", "Avoided by preference"]
     ];
 
+    const SCHEDULER_SOURCES = [
+      {
+        label: "General introduction guidance",
+        summary: "One single-ingredient food at first, with 3–5 days between new foods.",
+        organization: "CDC",
+        url: "https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/when-what-and-how-to-introduce-solid-foods.html"
+      },
+      {
+        label: "Age-appropriate serving reference",
+        summary: "Serving and preparation ideas by food and developmental stage.",
+        organization: "Solid Starts",
+        url: "https://solidstarts.com/foods/"
+      },
+      {
+        label: "Allergen introduction and maintenance",
+        summary: "Introduce allergens individually and continue tolerated allergens 2–3 times weekly.",
+        organization: "Allergy & Asthma Network",
+        url: "https://allergyasthmanetwork.org/food-allergies/early-allergen-introduction/"
+      }
+    ];
+
     const DEMO_PATIENTS = [
       {
         patient_id: "DEMO_P001", date_of_birth: "2026-04-15", gestational_age_weeks: 39,
@@ -766,23 +985,39 @@
     ];
 
     const defaultFoodStatus = () => ({ status: "unknown", last_exposure_date: "", last_tolerated_date: "", frequency_per_week: "" });
+    const defaultScheduler = () => ({ week_start: startOfWeekISO(new Date()), completions: {}, exclusions: [] });
+
+    function normalizePatient(patient) {
+      patient.allergies ||= [];
+      patient.reactions ||= [];
+      patient.constraints ||= [];
+      patient.statuses ||= {};
+      FOODS.forEach(food => {
+        patient.statuses[food.id] = { ...defaultFoodStatus(), ...(patient.statuses[food.id] || {}) };
+      });
+      patient.scheduler = { ...defaultScheduler(), ...(patient.scheduler || {}) };
+      patient.scheduler.completions ||= {};
+      patient.scheduler.exclusions ||= [];
+      return patient;
+    }
 
     function createInitialState() {
       const patients = {};
       DEMO_PATIENTS.forEach(source => {
-        const patient = JSON.parse(JSON.stringify(source));
-        FOODS.forEach(food => {
-          patient.statuses[food.id] = { ...defaultFoodStatus(), ...(patient.statuses[food.id] || {}) };
-        });
+        const patient = normalizePatient(JSON.parse(JSON.stringify(source)));
         patients[patient.patient_id] = patient;
       });
-      return { version: 2, selectedPatientId: "DEMO_P001", patients };
+      return { version: 3, selectedPatientId: "DEMO_P001", patients };
     }
 
     function loadState() {
       try {
         const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
-        if (stored && stored.version === 2 && stored.patients) return stored;
+        if (stored && [2, 3].includes(stored.version) && stored.patients) {
+          Object.values(stored.patients).forEach(normalizePatient);
+          stored.version = 3;
+          return stored;
+        }
       } catch (error) {
         console.warn("Stored demo state could not be loaded.", error);
       }
@@ -797,6 +1032,8 @@
     const patientSelect = document.getElementById("patientSelect");
     const patientView = document.getElementById("patientView");
     const decisionView = document.getElementById("decisionView");
+    const scheduleView = document.getElementById("scheduleView");
+    const scheduleContent = document.getElementById("scheduleContent");
     const tabContent = document.getElementById("patientTabContent");
     const decisionRows = document.getElementById("decisionRows");
 
@@ -811,6 +1048,12 @@
 
     function humanize(value) {
       return String(value || "").replaceAll("_", " ").replace(/\b\w/g, char => char.toUpperCase());
+    }
+
+    function foodSourceLabel(food) {
+      return food.sourceStatus === "partially_sourced"
+        ? "USDA nutrition linked"
+        : "Identity + FDA class only";
     }
 
     function currentPatient() { return state.patients[state.selectedPatientId]; }
@@ -1010,7 +1253,7 @@
               ${FOODS.map(food => {
                 const entry = patient.statuses[food.id] || defaultFoodStatus();
                 return `<tr data-food-search="${escapeHtml((food.name + " " + food.allergenGroup).toLowerCase())}">
-                  <td><div class="food-name">${escapeHtml(food.name)}</div><div class="food-meta">${humanize(food.allergenGroup)}</div></td>
+                  <td><div class="food-name">${escapeHtml(food.name)}</div><div class="food-meta">${humanize(food.allergenGroup)} · ${escapeHtml(foodSourceLabel(food))}</div></td>
                   <td><select class="table-control" data-food-id="${food.id}" data-food-field="status">${selectOptions(entry.status, STATUS_OPTIONS)}</select></td>
                   <td><input class="table-control" type="date" data-food-id="${food.id}" data-food-field="last_exposure_date" value="${escapeHtml(entry.last_exposure_date || "")}"></td>
                   <td><input class="table-control" type="date" data-food-id="${food.id}" data-food-field="last_tolerated_date" value="${escapeHtml(entry.last_tolerated_date || "")}"></td>
@@ -1102,6 +1345,269 @@
       return FOODS.map(food => ({ food, result: evaluateFood(patient, food) }));
     }
 
+    function localDateFromISO(iso) {
+      const [year, month, day] = String(iso || "").split("-").map(Number);
+      return year && month && day ? new Date(year, month - 1, day, 12) : new Date();
+    }
+
+    function toISODate(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function startOfWeekISO(value) {
+      const date = value instanceof Date ? new Date(value.getFullYear(), value.getMonth(), value.getDate(), 12) : localDateFromISO(value);
+      const weekday = date.getDay() || 7;
+      date.setDate(date.getDate() - weekday + 1);
+      return toISODate(date);
+    }
+
+    function addDaysISO(iso, days) {
+      const date = localDateFromISO(iso);
+      date.setDate(date.getDate() + days);
+      return toISODate(date);
+    }
+
+    function formatScheduleDate(iso, includeYear = false) {
+      return localDateFromISO(iso).toLocaleDateString([], {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        ...(includeYear ? { year: "numeric" } : {})
+      });
+    }
+
+    function isAllergenic(food) {
+      return food.isFdaMajor;
+    }
+
+    function scheduleItemKey(item) {
+      return `${item.date}|${item.purpose}|${item.food.id}`;
+    }
+
+    function schedulerSnapshot(patient) {
+      const exclusions = new Set((patient.scheduler.exclusions || []).map(item => item.food_id));
+      const decisions = FOODS.map(food => ({ food, result: evaluateFood(patient, food) }));
+      const highRiskAllergenProfile = ["moderate", "severe"].includes(patient.eczema_severity) ||
+        (patient.allergies || []).some(allergy => allergy.clinical_status === "active" && allergy.verification_status === "confirmed");
+      const eligibleBeforeRiskHold = decisions.filter(item => item.result.code === "ELIGIBLE_NEW" && !exclusions.has(item.food.id));
+      const heldForClinician = highRiskAllergenProfile
+        ? eligibleBeforeRiskHold.filter(item => isAllergenic(item.food))
+        : [];
+      const heldIds = new Set(heldForClinician.map(item => item.food.id));
+      const eligible = eligibleBeforeRiskHold.filter(item => !heldIds.has(item.food.id));
+      const maintained = decisions.filter(item => item.result.code === "MAINTAIN_IN_ROTATION" && !exclusions.has(item.food.id));
+      return {
+        decisions,
+        exclusions,
+        eligible,
+        maintained,
+        heldForClinician,
+        highRiskAllergenProfile,
+        isReady: !decisions.every(item => item.result.code === "WAIT")
+      };
+    }
+
+    function pickIntroductionFoods(eligibleItems, carryFoodIds = [], skipFoodIds = []) {
+      const skip = new Set(skipFoodIds);
+      const byId = new Map(eligibleItems.map(item => [item.food.id, item.food]));
+      const candidates = eligibleItems.map(item => item.food).filter(food => !skip.has(food.id));
+      const selected = [];
+      const add = food => {
+        if (food && !selected.some(item => item.id === food.id) && selected.length < 2) selected.push(food);
+      };
+
+      carryFoodIds.forEach(id => add(byId.get(id)));
+      if (selected.length < 2 && !selected.some(isAllergenic)) add(candidates.find(isAllergenic));
+      if (selected.length < 2) {
+        const selectedTypes = new Set(selected.map(food => food.type));
+        add(candidates.find(food => !selectedTypes.has(food.type)));
+      }
+      if (selected.length < 2) {
+        const selectedTypes = new Set(selected.map(food => food.type));
+        add(candidates.find(food => !selected.some(item => item.id === food.id) && !selectedTypes.has(food.type)));
+      }
+      candidates.forEach(add);
+      return selected;
+    }
+
+    function buildWeekPlan(patient, weekStart, options = {}) {
+      const snapshot = schedulerSnapshot(patient);
+      const days = Array.from({ length: 7 }, (_, index) => ({ date: addDaysISO(weekStart, index), items: [] }));
+      const addItem = (dayIndex, food, purpose) => {
+        const item = { date: days[dayIndex].date, food, purpose };
+        item.complete = Boolean(patient.scheduler.completions[scheduleItemKey(item)]);
+        days[dayIndex].items.push(item);
+      };
+
+      const introductions = snapshot.isReady
+        ? pickIntroductionFoods(snapshot.eligible, options.carryFoodIds || [], options.skipFoodIds || [])
+        : [];
+      const introductionDays = [0, 4];
+      introductions.forEach((food, index) => addItem(introductionDays[index], food, "introduction"));
+
+      const allergenMaintenance = snapshot.maintained.map(item => item.food).filter(isAllergenic);
+      const twoDayPatterns = [[1, 4], [2, 5], [3, 6], [0, 3], [1, 5], [2, 6]];
+      const threeDayPatterns = [[0, 3, 6], [1, 4, 6], [0, 2, 5], [1, 3, 5]];
+      allergenMaintenance.forEach((food, index) => {
+        const frequency = Number(patient.statuses[food.id]?.frequency_per_week || 0) >= 3 ? 3 : 2;
+        const pattern = frequency === 3
+          ? threeDayPatterns[index % threeDayPatterns.length]
+          : twoDayPatterns[index % twoDayPatterns.length];
+        pattern.forEach(dayIndex => addItem(dayIndex, food, "allergen_maintenance"));
+      });
+
+      const varietyFoods = snapshot.maintained.map(item => item.food).filter(food => !isAllergenic(food));
+      const seenTypes = new Set();
+      const diverseVariety = varietyFoods.filter(food => {
+        if (seenTypes.has(food.type)) return false;
+        seenTypes.add(food.type);
+        return true;
+      });
+      const diverseIds = new Set(diverseVariety.map(food => food.id));
+      const orderedVariety = [...diverseVariety, ...varietyFoods.filter(food => !diverseIds.has(food.id))];
+      orderedVariety.slice(0, 7).forEach((food, index) => addItem((index * 2 + 2) % 7, food, "variety"));
+
+      return { weekStart, days, introductions, allergenMaintenance, snapshot };
+    }
+
+    function purposeLabel(purpose) {
+      return {
+        introduction: "New food",
+        allergen_maintenance: "Maintain allergen",
+        variety: "Variety rotation"
+      }[purpose] || humanize(purpose);
+    }
+
+    function renderWeekPlan(plan, interactive) {
+      return `<div class="schedule-week">
+        <div class="week-heading">
+          <div><h3>Week of ${escapeHtml(formatScheduleDate(plan.weekStart, true))}</h3><p>${interactive ? "Check a food after it was offered." : "Preview updates as this week's completion boxes change."}</p></div>
+          <span class="save-indicator">${plan.introductions.length} new · ${plan.allergenMaintenance.length} maintained allergens</span>
+        </div>
+        <div class="schedule-grid">
+          ${plan.days.map(day => `<article class="day-card">
+            <div class="day-header"><strong>${escapeHtml(formatScheduleDate(day.date).split(",")[0])}</strong><span>${escapeHtml(formatScheduleDate(day.date).replace(/^[^,]+,\s*/, ""))}</span></div>
+            ${day.items.length ? `<div class="day-items">${day.items.map(item => {
+              const key = scheduleItemKey(item);
+              return `<div class="schedule-item" data-complete="${item.complete}">
+                <label class="schedule-check">
+                  <input type="checkbox" data-schedule-key="${escapeHtml(key)}" ${item.complete ? "checked" : ""} ${interactive ? "" : "disabled"}>
+                  <span class="schedule-food-name">${escapeHtml(item.food.name)}</span>
+                </label>
+                <span class="purpose-pill" data-purpose="${item.purpose}">${escapeHtml(purposeLabel(item.purpose))}</span>
+                <p>${escapeHtml(item.food.serving)}. Food group: ${escapeHtml(humanize(item.food.type))}.</p>
+              </div>`;
+            }).join("")}</div>` : `<div class="day-empty">No scheduled focus food.</div>`}
+          </article>`).join("")}
+        </div>
+      </div>`;
+    }
+
+    function renderScheduleExclusions(patient) {
+      const exclusions = patient.scheduler.exclusions || [];
+      return `<div class="schedule-exclusions">
+        <div class="section-heading">
+          <div><h3>Clinician-directed schedule exclusions</h3><p>Use this only to hold a related or potentially cross-reactive food. The MVP does not infer cross-reactivity.</p></div>
+          <button id="addScheduleExclusion" class="secondary-button" type="button">Add exclusion</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Food to exclude</th><th>Reason</th><th>Notes</th><th></th></tr></thead>
+            <tbody>${exclusions.length ? exclusions.map((item, index) => `<tr>
+              <td><select class="table-control" data-schedule-exclusion-index="${index}" data-schedule-exclusion-field="food_id">${foodOptions(item.food_id)}</select></td>
+              <td><select class="table-control" data-schedule-exclusion-index="${index}" data-schedule-exclusion-field="reason">${selectOptions(item.reason, [["related_or_cross_reactive","Clinician-directed related/cross-reactive hold"],["temporary_hold","Temporary clinician hold"],["other","Other"]])}</select></td>
+              <td><input class="table-control" data-schedule-exclusion-index="${index}" data-schedule-exclusion-field="notes" value="${escapeHtml(item.notes || "")}" placeholder="Who advised this and why?"></td>
+              <td><button class="icon-button" type="button" data-remove-schedule-exclusion="${index}">Remove</button></td>
+            </tr>`).join("") : `<tr><td colspan="4"><div class="empty-state">No clinician-directed related-food exclusions.</div></td></tr>`}</tbody>
+          </table>
+        </div>
+      </div>`;
+    }
+
+    function renderSchedule() {
+      const patient = normalizePatient(currentPatient());
+      document.getElementById("schedulePatientId").textContent = state.selectedPatientId;
+      const weekStart = patient.scheduler.week_start || startOfWeekISO(new Date());
+      const currentPlan = buildWeekPlan(patient, weekStart);
+      const currentIntroductions = currentPlan.days.flatMap(day => day.items).filter(item => item.purpose === "introduction");
+      const unfinishedIntroductionIds = currentIntroductions.filter(item => !item.complete).map(item => item.food.id);
+      const completedIntroductionIds = currentIntroductions.filter(item => item.complete).map(item => item.food.id);
+      const nextWeekStart = addDaysISO(weekStart, 7);
+      const nextPlan = buildWeekPlan(patient, nextWeekStart, {
+        carryFoodIds: unfinishedIntroductionIds,
+        skipFoodIds: completedIntroductionIds
+      });
+      const snapshot = currentPlan.snapshot;
+      const pendingHistory = completedIntroductionIds.filter(id => patient.statuses[id]?.status === "never_introduced");
+
+      const readinessAlert = !snapshot.isReady
+        ? `<div class="scheduler-alert" data-level="danger"><strong>No introduction schedule generated</strong>Solids have not started, developmental readiness is not confirmed, or the patient is currently marked ill. Update the profile before scheduling.</div>`
+        : "";
+      const riskAlert = snapshot.highRiskAllergenProfile
+        ? `<div class="scheduler-alert"><strong>New allergens held for clinician planning</strong>This profile records moderate/severe eczema or a confirmed active food allergy. ${snapshot.heldForClinician.length} otherwise-eligible allergenic food(s) were not automatically scheduled.</div>`
+        : "";
+      const availabilityAlert = snapshot.isReady && snapshot.eligible.length === 0 && snapshot.maintained.length === 0
+        ? `<div class="scheduler-alert"><strong>No foods are schedule-ready</strong>Complete unknown food histories and resolve any incomplete-profile, reaction-review, dietary-certification, or exclusion results in Food Decision.</div>`
+        : "";
+      const historyAlert = pendingHistory.length
+        ? `<div class="scheduler-alert"><strong>Update the food history before repeating</strong>${pendingHistory.map(id => foodById(id)?.name).filter(Boolean).map(escapeHtml).join(", ")} ${pendingHistory.length === 1 ? "was" : "were"} checked as given. Record tolerance or symptoms in Food History before the next plan treats the food as maintenance or exclusion.</div>`
+        : "";
+
+      scheduleContent.innerHTML = `
+        <div class="scheduler-guidance">
+          ${SCHEDULER_SOURCES.map(source => `<div class="guidance-card"><strong>${escapeHtml(source.label)}</strong><p>${escapeHtml(source.summary)}</p><a href="${source.url}" target="_blank" rel="noreferrer">${escapeHtml(source.organization)} source</a></div>`).join("")}
+        </div>
+        <div class="schedule-controls">
+          <div class="field"><label for="scheduleWeekStart">Week beginning</label><input id="scheduleWeekStart" type="date" value="${escapeHtml(weekStart)}"></div>
+          <p class="scheduler-note">The plan assumes no allergy unless one is explicitly recorded. It uses current rule results, places at most two new foods four days apart, keeps tolerated allergens in rotation, and carries an unchecked new food into next week's preview.</p>
+        </div>
+        <div class="schedule-stats">
+          <div class="schedule-stat"><strong>${snapshot.eligible.length}</strong><span>Eligible new foods</span></div>
+          <div class="schedule-stat"><strong>${currentPlan.introductions.length}</strong><span>New foods this week</span></div>
+          <div class="schedule-stat"><strong>${currentPlan.allergenMaintenance.length}</strong><span>Tolerated allergens in rotation</span></div>
+          <div class="schedule-stat"><strong>${patient.scheduler.exclusions.length}</strong><span>Manual schedule exclusions</span></div>
+        </div>
+        ${readinessAlert}${riskAlert}${availabilityAlert}${historyAlert}
+        ${renderWeekPlan(currentPlan, true)}
+        <details class="next-week-card" open>
+          <summary>Following-week preview</summary>
+          ${renderWeekPlan(nextPlan, false)}
+        </details>
+        ${renderScheduleExclusions(patient)}
+        <p class="scheduler-disclaimer"><strong>Research prototype:</strong> A checked box records that a food was offered; it does not establish tolerance. Update Food History after an introduction. Serving descriptions are examples, not prescribed infant portions, and all textures must be adapted to the child's developmental skills and choking-safety needs.</p>`;
+    }
+
+    function exportWeekTable(plan, patient) {
+      return `<h2>Week of ${escapeHtml(formatScheduleDate(plan.weekStart, true))}</h2>
+        <table><thead><tr><th>Day</th><th>Given?</th><th>Food</th><th>Purpose</th><th>Serving idea</th></tr></thead><tbody>
+        ${plan.days.flatMap(day => day.items.length ? day.items.map(item => `<tr><td>${escapeHtml(formatScheduleDate(day.date, true))}</td><td>${patient.scheduler.completions[scheduleItemKey(item)] ? "☑" : "☐"}</td><td>${escapeHtml(item.food.name)}</td><td>${escapeHtml(purposeLabel(item.purpose))}</td><td>${escapeHtml(item.food.serving)}</td></tr>`) : [`<tr><td>${escapeHtml(formatScheduleDate(day.date, true))}</td><td>☐</td><td colspan="3">No scheduled focus food</td></tr>`]).join("")}
+        </tbody></table>`;
+    }
+
+    function downloadScheduleHtml() {
+      const patient = normalizePatient(currentPatient());
+      const weekStart = patient.scheduler.week_start;
+      const plan = buildWeekPlan(patient, weekStart);
+      const intros = plan.days.flatMap(day => day.items).filter(item => item.purpose === "introduction");
+      const nextPlan = buildWeekPlan(patient, addDaysISO(weekStart, 7), {
+        carryFoodIds: intros.filter(item => !item.complete).map(item => item.food.id),
+        skipFoodIds: intros.filter(item => item.complete).map(item => item.food.id)
+      });
+      const documentHtml = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Food schedule — ${escapeHtml(patient.patient_id)}</title><style>body{max-width:1000px;margin:32px auto;padding:0 20px;color:#17324d;font-family:Arial,sans-serif;line-height:1.45}h1{margin-bottom:4px}.muted{color:#60758a}table{width:100%;border-collapse:collapse;margin:12px 0 28px}th,td{padding:9px;border:1px solid #d9e3e9;text-align:left;vertical-align:top}th{background:#edf3f2}.note{padding:12px;border-left:4px solid #9a6314;background:#fff8e8}a{color:#2d6291}@media print{body{margin:0;max-width:none}}</style></head><body><h1>Weekly food schedule</h1><p class="muted">Patient: ${escapeHtml(patient.patient_id)} · Generated ${escapeHtml(new Date().toLocaleString())}</p>${exportWeekTable(plan, patient)}${exportWeekTable(nextPlan, patient)}<h2>Guidance sources</h2><ul>${SCHEDULER_SOURCES.map(source => `<li><a href="${source.url}">${escapeHtml(source.organization)} — ${escapeHtml(source.label)}</a></li>`).join("")}</ul><p class="note"><strong>Research prototype:</strong> This schedule is not a diagnosis or individualized care plan. A checked box records that a food was offered, not that it was tolerated. Confirm reactions, allergies, serving forms, and higher-risk allergen introductions with a qualified clinician.</p></body></html>`;
+      const blob = new Blob([documentHtml], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `food-schedule-${patient.patient_id}-${weekStart}.html`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+    }
+
     function renderDecision() {
       const decisions = allDecisions();
       document.getElementById("decisionPatientId").textContent = state.selectedPatientId;
@@ -1123,7 +1629,7 @@
       const filtered = decisionFilter === "ALL" ? decisions : decisions.filter(item => item.result.code === decisionFilter);
       decisionRows.innerHTML = filtered.length ? filtered.map(({ food, result }) => `
         <tr>
-          <td><div class="food-name">${escapeHtml(food.name)}</div><div class="food-meta">${humanize(food.allergenGroup)}</div></td>
+          <td><div class="food-name">${escapeHtml(food.name)}</div><div class="food-meta">${humanize(food.allergenGroup)} · ${escapeHtml(foodSourceLabel(food))}</div></td>
           <td><span class="history-pill">${humanize(result.historyStatus)}</span></td>
           <td><span class="decision-pill" data-code="${result.code}">${escapeHtml(result.label)}</span></td>
           <td><span class="rule-pill">${result.ruleId}</span></td>
@@ -1137,7 +1643,9 @@
       document.querySelectorAll(".mode-button").forEach(button => button.setAttribute("aria-selected", String(button.dataset.view === view)));
       patientView.classList.toggle("hidden", view !== "patient");
       decisionView.classList.toggle("hidden", view !== "decision");
+      scheduleView.classList.toggle("hidden", view !== "schedule");
       if (view === "decision") renderDecision();
+      if (view === "schedule") renderSchedule();
     }
 
     function ensureConstraint(code) {
@@ -1164,6 +1672,7 @@
       saveState();
       renderCurrentTab();
       if (currentView === "decision") renderDecision();
+      if (currentView === "schedule") renderSchedule();
     });
 
     tabContent.addEventListener("change", event => {
@@ -1220,8 +1729,48 @@
       }
     });
 
+    scheduleContent.addEventListener("change", event => {
+      const patient = normalizePatient(currentPatient());
+      const target = event.target;
+      if (target.id === "scheduleWeekStart") {
+        patient.scheduler.week_start = target.value || startOfWeekISO(new Date());
+      }
+      if (target.dataset.scheduleKey) {
+        patient.scheduler.completions[target.dataset.scheduleKey] = target.checked;
+      }
+      if (target.dataset.scheduleExclusionIndex !== undefined) {
+        const exclusion = patient.scheduler.exclusions[Number(target.dataset.scheduleExclusionIndex)];
+        exclusion[target.dataset.scheduleExclusionField] = target.value;
+      }
+      saveState();
+      renderSchedule();
+    });
+
+    scheduleContent.addEventListener("click", event => {
+      const patient = normalizePatient(currentPatient());
+      if (event.target.id === "addScheduleExclusion") {
+        const excluded = new Set(patient.scheduler.exclusions.map(item => item.food_id));
+        const available = FOODS.find(food => !excluded.has(food.id));
+        if (!available) return;
+        patient.scheduler.exclusions.push({ food_id: available.id, reason: "related_or_cross_reactive", notes: "" });
+        saveState();
+        renderSchedule();
+      }
+      if (event.target.dataset.removeScheduleExclusion !== undefined) {
+        patient.scheduler.exclusions.splice(Number(event.target.dataset.removeScheduleExclusion), 1);
+        saveState();
+        renderSchedule();
+      }
+    });
+
     document.getElementById("decisionFilter").addEventListener("change", event => { decisionFilter = event.target.value; renderDecision(); });
     document.getElementById("backToHistory").addEventListener("click", () => { currentTab = "history"; switchView("patient"); renderCurrentTab(); });
+    document.getElementById("downloadSchedule").addEventListener("click", downloadScheduleHtml);
+    document.getElementById("printSchedule").addEventListener("click", () => {
+      document.body.classList.add("printing-schedule");
+      window.addEventListener("afterprint", () => document.body.classList.remove("printing-schedule"), { once: true });
+      window.print();
+    });
     document.getElementById("rulesReferenceRows").addEventListener("click", event => {
       const button = event.target.closest("[data-rule-toggle]");
       if (!button) return;
