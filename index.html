@@ -435,9 +435,8 @@
     .purpose-pill[data-purpose="variety"] { color: var(--blue); background: var(--blue-soft); }
     .schedule-item p { margin: 0 0 0 25px; color: var(--muted); font-size: .8rem; }
     .day-empty { padding: 14px 12px; color: var(--muted); font-size: .86rem; }
-    .next-week-card { margin-top: 18px; border: 1px solid var(--line); border-radius: 12px; background: #f7fafb; }
-    .next-week-card summary { padding: 14px 16px; cursor: pointer; font-weight: 850; }
-    .next-week-card .schedule-week { margin: 0; padding: 0 14px 16px; }
+    .preview-week-card { margin-top: 18px; border: 1px solid var(--line); border-radius: 12px; background: #f7fafb; }
+    .preview-week-card .schedule-week { margin: 0; padding: 14px 14px 16px; }
     .schedule-exclusions { margin-top: 24px; padding-top: 22px; border-top: 1px solid var(--line); }
     .schedule-exclusions .section-heading { margin-bottom: 12px; }
     .scheduler-disclaimer { margin: 20px 0 0; padding: 13px 15px; border-left: 4px solid var(--warning); color: #68450e; background: #fff8e8; font-size: .86rem; }
@@ -489,9 +488,8 @@
       body.printing-schedule .scheduler-guidance { grid-template-columns: repeat(3, 1fr); }
       body.printing-schedule .schedule-grid { grid-template-columns: repeat(2, 1fr); overflow: visible; }
       body.printing-schedule .day-card { min-height: 0; break-inside: avoid; }
-      body.printing-schedule .next-week-card { break-before: page; }
-      body.printing-schedule .next-week-card summary { display: none; }
-      body.printing-schedule .next-week-card .schedule-week { display: block; padding: 0; }
+      body.printing-schedule .preview-week-card { break-before: page; }
+      body.printing-schedule .preview-week-card .schedule-week { display: block; padding: 0; }
     }
   </style>
 </head>
@@ -514,7 +512,7 @@
         <div class="mode-switch" role="tablist" aria-label="Application section">
           <button class="mode-button" type="button" data-view="patient" aria-selected="true">Patient Data</button>
           <button class="mode-button" type="button" data-view="decision" aria-selected="false">Food Decision</button>
-          <button class="mode-button" type="button" data-view="schedule" aria-selected="false">Weekly Schedule</button>
+          <button class="mode-button" type="button" data-view="schedule" aria-selected="false">Month View</button>
         </div>
       </div>
     </div>
@@ -600,12 +598,12 @@
       </div>
     </section>
 
-    <section id="scheduleView" class="hidden" aria-label="Weekly food schedule">
+    <section id="scheduleView" class="hidden" aria-label="Four-week food schedule">
       <div class="card scheduler-card">
         <div class="scheduler-header">
           <div class="section-heading">
             <div>
-              <h2>Weekly schedule for <span id="schedulePatientId"></span></h2>
+              <h2>Four-week schedule for <span id="schedulePatientId"></span></h2>
               <p>Built from the patient profile, food history, active exclusions, and current rule results.</p>
             </div>
             <div class="scheduler-actions">
@@ -1506,10 +1504,29 @@
       }[purpose] || humanize(purpose);
     }
 
-    function renderWeekPlan(plan, interactive) {
+    function buildMonthPlan(patient, weekStart) {
+      const firstWeek = buildWeekPlan(patient, weekStart);
+      const introductions = firstWeek.days.flatMap(day => day.items).filter(item => item.purpose === "introduction");
+      const completedIds = introductions.filter(item => item.complete).map(item => item.food.id);
+      const carryIds = introductions.filter(item => !item.complete).map(item => item.food.id);
+      const placedIds = new Set(completedIds);
+      const weeks = [firstWeek];
+      for (let index = 1; index < 4; index++) {
+        const week = buildWeekPlan(patient, addDaysISO(weekStart, index * 7), {
+          carryFoodIds: index === 1 ? carryIds : [],
+          skipFoodIds: [...placedIds]
+        });
+        week.introductions.forEach(food => placedIds.add(food.id));
+        weeks.push(week);
+      }
+      return { weeks, completedIds };
+    }
+
+    function renderWeekPlan(plan, weekIndex) {
+      const interactive = weekIndex === 0;
       return `<div class="schedule-week">
         <div class="week-heading">
-          <div><h3>Week of ${escapeHtml(formatScheduleDate(plan.weekStart, true))}</h3><p>${interactive ? "Check a food after it was offered." : "Preview updates as this week's completion boxes change."}</p></div>
+          <div><h3>Week ${weekIndex + 1}${interactive ? "" : " · Preview"} — ${escapeHtml(formatScheduleDate(plan.weekStart, true))}</h3><p>${interactive ? "Check a food after it was offered." : "Tentative. Review food history before using this plan."}</p></div>
           <span class="save-indicator">${plan.introductions.length} new · ${plan.allergenMaintenance.length} maintained allergens</span>
         </div>
         <div class="schedule-grid">
@@ -1556,17 +1573,10 @@
       const patient = normalizePatient(currentPatient());
       document.getElementById("schedulePatientId").textContent = state.selectedPatientId;
       const weekStart = patient.scheduler.week_start || startOfWeekISO(new Date());
-      const currentPlan = buildWeekPlan(patient, weekStart);
-      const currentIntroductions = currentPlan.days.flatMap(day => day.items).filter(item => item.purpose === "introduction");
-      const unfinishedIntroductionIds = currentIntroductions.filter(item => !item.complete).map(item => item.food.id);
-      const completedIntroductionIds = currentIntroductions.filter(item => item.complete).map(item => item.food.id);
-      const nextWeekStart = addDaysISO(weekStart, 7);
-      const nextPlan = buildWeekPlan(patient, nextWeekStart, {
-        carryFoodIds: unfinishedIntroductionIds,
-        skipFoodIds: completedIntroductionIds
-      });
+      const { weeks, completedIds } = buildMonthPlan(patient, weekStart);
+      const currentPlan = weeks[0];
       const snapshot = currentPlan.snapshot;
-      const pendingHistory = completedIntroductionIds.filter(id => patient.statuses[id]?.status === "never_introduced");
+      const pendingHistory = completedIds.filter(id => patient.statuses[id]?.status === "never_introduced");
 
       const readinessAlert = !snapshot.isReady
         ? `<div class="scheduler-alert" data-level="danger"><strong>No introduction schedule generated</strong>Solids have not started, developmental readiness is not confirmed, or the patient is currently marked ill. Update the profile before scheduling.</div>`
@@ -1586,8 +1596,8 @@
           ${SCHEDULER_SOURCES.map(source => `<div class="guidance-card"><strong>${escapeHtml(source.label)}</strong><p>${escapeHtml(source.summary)}</p><a href="${source.url}" target="_blank" rel="noreferrer">${escapeHtml(source.organization)} source</a></div>`).join("")}
         </div>
         <div class="schedule-controls">
-          <div class="field"><label for="scheduleWeekStart">Week beginning</label><input id="scheduleWeekStart" type="date" value="${escapeHtml(weekStart)}"></div>
-          <p class="scheduler-note">The plan checks recorded allergies and reactions; an empty record does not prove absence of allergy. It uses current rule results, places at most two new foods four days apart, keeps tolerated allergens in rotation, and carries an unchecked new food into next week's preview. These are prototype scheduling choices, not a prescribed feeding regimen.</p>
+          <div class="field"><label for="scheduleWeekStart">Plan start date</label><input id="scheduleWeekStart" type="date" value="${escapeHtml(weekStart)}"></div>
+          <p class="scheduler-note"><strong>Four-week plan:</strong> ${escapeHtml(formatScheduleDate(weekStart, true))} – ${escapeHtml(formatScheduleDate(addDaysISO(weekStart, 27), true))}. Week 1 is editable; Weeks 2–4 are previews based on current records. Unchecked introductions carry into Week 2. Weeks 3–4 show separate candidates assuming earlier introductions go ahead, without assuming tolerance. These are prototype scheduling choices, not a prescribed feeding regimen.</p>
         </div>
         <div class="schedule-stats">
           <div class="schedule-stat"><strong>${snapshot.eligible.length}</strong><span>Eligible new foods</span></div>
@@ -1596,32 +1606,23 @@
           <div class="schedule-stat"><strong>${patient.scheduler.exclusions.length}</strong><span>Manual schedule exclusions</span></div>
         </div>
         ${readinessAlert}${riskAlert}${availabilityAlert}${historyAlert}
-        ${renderWeekPlan(currentPlan, true)}
-        <details class="next-week-card" open>
-          <summary>Following-week preview</summary>
-          ${renderWeekPlan(nextPlan, false)}
-        </details>
+        ${weeks.map((week, index) => index === 0 ? renderWeekPlan(week, index) : `<section class="preview-week-card">${renderWeekPlan(week, index)}</section>`).join("")}
         ${renderScheduleExclusions(patient)}
         <p class="scheduler-disclaimer"><strong>Research prototype:</strong> A checked box records that a food was offered; it does not establish tolerance. Update Food History after an introduction. Serving descriptions are examples, not prescribed infant portions, and all textures must be adapted to the child's developmental skills and choking-safety needs.</p>`;
     }
 
-    function exportWeekTable(plan, patient) {
-      return `<h2>Week of ${escapeHtml(formatScheduleDate(plan.weekStart, true))}</h2>
+    function exportWeekTable(plan, weekIndex) {
+      return `<h2>Week ${weekIndex + 1}${weekIndex ? " · Preview" : ""} — ${escapeHtml(formatScheduleDate(plan.weekStart, true))}</h2>
         <table><thead><tr><th>Day</th><th>Given?</th><th>Food</th><th>Purpose</th><th>Serving idea</th></tr></thead><tbody>
-        ${plan.days.flatMap(day => day.items.length ? day.items.map(item => `<tr><td>${escapeHtml(formatScheduleDate(day.date, true))}</td><td>${patient.scheduler.completions[scheduleItemKey(item)] ? "☑" : "☐"}</td><td>${escapeHtml(item.food.name)}</td><td>${escapeHtml(purposeLabel(item.purpose))}</td><td>${escapeHtml(item.food.serving)}</td></tr>`) : [`<tr><td>${escapeHtml(formatScheduleDate(day.date, true))}</td><td>☐</td><td colspan="3">No scheduled focus food</td></tr>`]).join("")}
+        ${plan.days.flatMap(day => day.items.length ? day.items.map(item => `<tr><td>${escapeHtml(formatScheduleDate(day.date, true))}</td><td>${item.complete ? "☑" : "☐"}</td><td>${escapeHtml(item.food.name)}</td><td>${escapeHtml(purposeLabel(item.purpose))}</td><td>${escapeHtml(item.food.serving)}</td></tr>`) : [`<tr><td>${escapeHtml(formatScheduleDate(day.date, true))}</td><td>—</td><td colspan="3">No scheduled focus food</td></tr>`]).join("")}
         </tbody></table>`;
     }
 
     function downloadScheduleHtml() {
       const patient = normalizePatient(currentPatient());
       const weekStart = patient.scheduler.week_start;
-      const plan = buildWeekPlan(patient, weekStart);
-      const intros = plan.days.flatMap(day => day.items).filter(item => item.purpose === "introduction");
-      const nextPlan = buildWeekPlan(patient, addDaysISO(weekStart, 7), {
-        carryFoodIds: intros.filter(item => !item.complete).map(item => item.food.id),
-        skipFoodIds: intros.filter(item => item.complete).map(item => item.food.id)
-      });
-      const documentHtml = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Food schedule — ${escapeHtml(patient.patient_id)}</title><style>body{max-width:1000px;margin:32px auto;padding:0 20px;color:#17324d;font-family:Arial,sans-serif;line-height:1.45}h1{margin-bottom:4px}.muted{color:#60758a}table{width:100%;border-collapse:collapse;margin:12px 0 28px}th,td{padding:9px;border:1px solid #d9e3e9;text-align:left;vertical-align:top}th{background:#edf3f2}.note{padding:12px;border-left:4px solid #9a6314;background:#fff8e8}a{color:#2d6291}@media print{body{margin:0;max-width:none}}</style></head><body><h1>Weekly food schedule</h1><p class="muted">Patient: ${escapeHtml(patient.patient_id)} · Generated ${escapeHtml(new Date().toLocaleString())}</p>${exportWeekTable(plan, patient)}${exportWeekTable(nextPlan, patient)}<h2>Guidance sources</h2><ul>${SCHEDULER_SOURCES.map(source => `<li><a href="${source.url}">${escapeHtml(source.organization)} — ${escapeHtml(source.label)}</a></li>`).join("")}</ul><p class="note"><strong>Research prototype:</strong> This schedule is not a diagnosis or individualized care plan. A checked box records that a food was offered, not that it was tolerated. Confirm reactions, allergies, serving forms, and higher-risk allergen introductions with a qualified clinician.</p></body></html>`;
+      const { weeks } = buildMonthPlan(patient, weekStart);
+      const documentHtml = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Food schedule — ${escapeHtml(patient.patient_id)}</title><style>body{max-width:1000px;margin:32px auto;padding:0 20px;color:#17324d;font-family:Arial,sans-serif;line-height:1.45}h1{margin-bottom:4px}.muted{color:#60758a}table{width:100%;border-collapse:collapse;margin:12px 0 28px}th,td{padding:9px;border:1px solid #d9e3e9;text-align:left;vertical-align:top}th{background:#edf3f2}.note{padding:12px;border-left:4px solid #9a6314;background:#fff8e8}a{color:#2d6291}@media print{body{margin:0;max-width:none}}</style></head><body><h1>Four-week food schedule</h1><p class="muted">Patient: ${escapeHtml(patient.patient_id)} · Generated ${escapeHtml(new Date().toLocaleString())}</p><p class="muted">Weeks 2–4 are tentative previews, not completed exposures.</p>${weeks.map(exportWeekTable).join("")}<h2>Guidance sources</h2><ul>${SCHEDULER_SOURCES.map(source => `<li><a href="${source.url}">${escapeHtml(source.organization)} — ${escapeHtml(source.label)}</a></li>`).join("")}</ul><p class="note"><strong>Research prototype:</strong> This schedule is not a diagnosis or individualized care plan. A checked box records that a food was offered, not that it was tolerated. Confirm reactions, allergies, serving forms, and higher-risk allergen introductions with a qualified clinician.</p></body></html>`;
       const blob = new Blob([documentHtml], { type: "text/html;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
