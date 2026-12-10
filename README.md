@@ -4,15 +4,14 @@ Repository: [chrishawnm/food_knowledge](https://github.com/chrishawnm/food_knowl
 
 ## Run the tests
 
-1. Make sure Git, Python 3, and Node.js are available in Terminal: `git --version`, `python3 --version`, and `node --version`.
-2. Clone the repository and enter it. If you already have a checkout, open Terminal in that folder instead.
+1. Clone the repository and enter it. If you already have a checkout, open Terminal in that folder instead.
 
    ```bash
    git clone https://github.com/chrishawnm/food_knowledge.git
    cd food_knowledge
    ```
 
-3. Run the following from the project folder containing both test scripts and `docs/index.html`. If the checkout only has the website files, extract the full `food_allergy_mvp_project.zip` and run these commands from its extracted project folder instead.
+2. Run the following from the project folder containing both test scripts and `docs/index.html`. If the checkout only has the website files, extract the full `food_allergy_mvp_project.zip` and run these commands from its extracted project folder instead.
 
    ```bash
    python3 test_rules.py && python3 test_demo_scenarios.py
